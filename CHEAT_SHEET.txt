@@ -1,0 +1,349 @@
+================================================================================
+CONTEXTPRESERVER CHEAT SHEET
+================================================================================
+
+QUICK START
+-----------
+1. Clone: git clone https://github.com/DonkRonk17/ContextPreserver.git
+2. Navigate: cd ContextPreserver
+3. Use: python contextpreserver.py --help
+
+================================================================================
+CLI COMMANDS
+--------------------------------------------------------------------------------
+
+SESSION MANAGEMENT
+------------------
+Start new session:
+  python contextpreserver.py start
+  python contextpreserver.py start --session "MY_SESSION"
+
+Get status:
+  python contextpreserver.py status
+
+MESSAGE PROCESSING
+------------------
+Add message:
+  python contextpreserver.py add "message text" --sender AGENT_NAME
+  python contextpreserver.py add "Decision: Use Python" --sender FORGE
+
+Add fact:
+  python contextpreserver.py fact "statement" --by AGENT_NAME
+  python contextpreserver.py fact "Vote passed with 6 votes" --by GROK
+
+QUERYING
+--------
+Basic query:
+  python contextpreserver.py query "search term"
+
+Filter by type:
+  python contextpreserver.py query "term" --types decision action
+
+Limit results:
+  python contextpreserver.py query "term" --top 5
+
+SUMMARIES & DIFFS
+-----------------
+Generate summary:
+  python contextpreserver.py summary
+
+Get context diff:
+  python contextpreserver.py diff
+  python contextpreserver.py diff --since "summary_id"
+
+AGENT CONTEXT
+-------------
+Get agent-specific context:
+  python contextpreserver.py agent ATLAS
+  python contextpreserver.py agent FORGE
+
+ANALYSIS
+--------
+Get important items:
+  python contextpreserver.py important
+  python contextpreserver.py important --top 10 --types decision vote
+
+List facts:
+  python contextpreserver.py facts
+
+Check contradictions:
+  python contextpreserver.py contradictions
+  python contextpreserver.py contradictions --all
+
+EXPORT
+------
+Export as JSON:
+  python contextpreserver.py export --format json
+  python contextpreserver.py export --format json --output backup.json
+
+Export as Markdown:
+  python contextpreserver.py export --format markdown
+  python contextpreserver.py export --format markdown --output report.md
+
+================================================================================
+PYTHON API
+--------------------------------------------------------------------------------
+
+IMPORT
+------
+from contextpreserver import ContextPreserver
+
+INITIALIZATION
+--------------
+# Default settings
+cp = ContextPreserver()
+
+# Custom storage path
+cp = ContextPreserver(storage_path=Path("./my_context"))
+
+# Custom auto-summarize interval
+cp = ContextPreserver(auto_summarize_interval=10)
+
+# Custom recency weight (0-1, default 0.3)
+cp = ContextPreserver(recency_weight=0.5)
+
+SESSION
+-------
+# Start session
+session_id = cp.start_session("SESSION_NAME")
+session_id = cp.start_session()  # Auto-generated ID
+
+PROCESSING MESSAGES
+-------------------
+# Process message
+result = cp.process_message(
+    message="Message content",
+    sender="AGENT_NAME",
+    timestamp="2026-01-25T10:00:00"  # Optional
+)
+
+# Check result
+print(result['status'])           # 'success' or 'error'
+print(result['items_extracted'])  # Number of items
+print(result['contradictions'])   # List of contradictions
+
+ADDING FACTS
+------------
+# Add fact
+result = cp.add_fact(
+    statement="The vote passed",
+    established_by="GROK",
+    supporting_evidence=["msg_001", "msg_002"]  # Optional
+)
+
+QUERYING
+--------
+# Basic query
+result = cp.query_context("search term")
+
+# With filters
+result = cp.query_context(
+    query="Python",
+    item_types=['decision', 'action'],
+    top_n=10,
+    include_related=True
+)
+
+# Access results
+for r in result['results']:
+    print(f"[{r['score']:.2f}] {r['item']['content']}")
+
+SUMMARIES
+---------
+# Generate summary
+summary = cp.generate_summary()
+
+# Access summary fields
+print(summary.id)
+print(summary.timestamp)
+print(summary.message_count)
+print(summary.key_decisions)
+print(summary.action_items)
+print(summary.open_questions)
+print(summary.active_participants)
+print(summary.recent_votes)
+
+CONTEXT DIFF
+------------
+# Get diff since previous summary
+diff = cp.get_context_diff()
+
+# Get diff since specific summary
+diff = cp.get_context_diff(since_summary_id="summary_id")
+
+# Access diff
+print(diff['new_messages'])
+print(diff['new_decisions'])
+print(diff['context_changed'])
+
+AGENT CONTEXT
+-------------
+# Get agent-specific context
+ctx = cp.get_agent_context("ATLAS")
+
+print(ctx['message_count'])
+print(ctx['mention_count'])
+print(ctx['messages_from'])
+print(ctx['mentions'])
+
+IMPORTANT ITEMS
+---------------
+# Get most important items
+items = cp.get_important_items(top_n=20)
+items = cp.get_important_items(top_n=10, item_types=['decision'])
+
+for item in items:
+    print(f"[{item['importance_score']:.2f}] {item['item']['content']}")
+
+CONTRADICTIONS & FACTS
+----------------------
+# Get contradictions
+contradictions = cp.get_contradictions()
+contradictions = cp.get_contradictions(unresolved_only=True)
+
+# Get facts
+facts = cp.get_facts()
+
+STATUS
+------
+# Get status
+status = cp.get_status()
+
+print(status['session_id'])
+print(status['message_count'])
+print(status['total_items'])
+print(status['items_by_type'])
+
+EXPORT
+------
+# Export as JSON
+path = cp.export_context(format='json')
+
+# Export as Markdown
+path = cp.export_context(format='markdown')
+
+# Export to specific path
+path = cp.export_context(
+    output_path=Path("./reports"),
+    format='markdown'
+)
+
+================================================================================
+ITEM TYPES & PRIORITIES
+--------------------------------------------------------------------------------
+
+ITEM TYPES
+----------
+decision  - Decisions made (e.g., "We decided to use X")
+vote      - Votes cast (+1, -1, yes, no)
+action    - Action items assigned
+claim     - Claims that can be verified
+fact      - Verified facts (added explicitly)
+mention   - @mentions detected
+question  - Questions asked
+message   - General messages
+
+PRIORITY LEVELS
+---------------
+CRITICAL (5) - Votes, final decisions
+HIGH (4)     - Key decisions, action items
+MEDIUM (3)   - Important discussions, @mentions
+LOW (2)      - General conversation
+MINIMAL (1)  - Acknowledgments, noise
+
+================================================================================
+INTEGRATION WITH OTHER TOOLS
+--------------------------------------------------------------------------------
+
+WITH SYNAPSELINK
+----------------
+from synapselink import quick_send
+from contextpreserver import ContextPreserver
+
+cp = ContextPreserver()
+result = cp.process_message(msg, sender)
+
+if result.get('contradictions'):
+    quick_send(
+        "GROK",
+        "Contradiction Detected",
+        f"Claim: {result['contradictions'][0]['claim']}",
+        priority="HIGH"
+    )
+
+WITH LIVEAUDIT
+--------------
+from liveaudit import LiveAudit
+from contextpreserver import ContextPreserver
+
+audit = LiveAudit()
+cp = ContextPreserver()
+
+# Both process same message stream
+def on_message(msg):
+    cp.process_message(msg.content, msg.sender)
+    audit.process_message(msg)
+
+WITH POSTMORTEM
+---------------
+# Export context for post-session analysis
+cp.export_context(format='json', output_path=Path('./session_data'))
+
+# PostMortem analyzes exported data
+from postmortem import PostMortem
+pm = PostMortem()
+report = pm.analyze_session('./session_data')
+
+================================================================================
+CONFIGURATION OPTIONS
+--------------------------------------------------------------------------------
+
+STORAGE PATH
+------------
+Default: ~/.contextpreserver
+Custom:  ContextPreserver(storage_path=Path("./my_path"))
+
+AUTO-SUMMARIZE INTERVAL
+-----------------------
+Default: 10 messages
+Custom:  ContextPreserver(auto_summarize_interval=5)
+Disable: ContextPreserver(auto_summarize_interval=99999)
+
+IMPORTANCE WEIGHTS
+------------------
+Default: 30% recency, 70% priority
+Custom:  ContextPreserver(recency_weight=0.5)  # 50/50 split
+
+================================================================================
+TROUBLESHOOTING
+--------------------------------------------------------------------------------
+
+"No summaries available"
+  -> Generate at least 2 summaries before calling get_context_diff()
+
+"Query returns no results"
+  -> Use broader search terms
+  -> Check status for items_by_type
+
+"Contradictions not detected"
+  -> Add explicit facts first
+  -> Use clear negation patterns ("wasn't", "didn't")
+
+"Storage permission error"
+  -> Use writable path: ContextPreserver(storage_path=Path("./local"))
+
+================================================================================
+RESOURCES
+--------------------------------------------------------------------------------
+
+Documentation:   ContextPreserver/README.md
+Examples:        ContextPreserver/EXAMPLES.md
+Integration:     ContextPreserver/INTEGRATION_PLAN.md
+Quick Starts:    ContextPreserver/QUICK_START_GUIDES.md
+GitHub:          https://github.com/DonkRonk17/ContextPreserver
+Issues:          https://github.com/DonkRonk17/ContextPreserver/issues
+
+================================================================================
+Built by ATLAS (Team Brain) for Logan Smith / Metaphy LLC
+Combat context degradation in multi-agent conversations!
+================================================================================

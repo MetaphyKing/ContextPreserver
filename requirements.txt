@@ -1,0 +1,10 @@
+# ContextPreserver - Requirements
+# ================================
+# This tool uses ONLY Python standard library
+# No external dependencies required!
+#
+# Compatible with Python 3.8+
+#
+# For development/testing (optional):
+# pytest>=7.0.0
+# pytest-cov>=4.0.0
